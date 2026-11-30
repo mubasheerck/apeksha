@@ -1,5 +1,7 @@
 # Starts Apeksha with one command: docker compose up
 # Then open http://localhost:8080 in Chrome. No keys or accounts are needed.
+# Tests: docker compose run --rm test
+# On a phone over HTTPS: ./scripts/phone.sh
 services:
   web:
     image: nginx:1.27-alpine
@@ -8,3 +10,21 @@ services:
     volumes:
       - ./public:/usr/share/nginx/html:ro
     restart: unless-stopped
+
+  test:
+    image: node:22-alpine
+    profiles: ["test"]
+    working_dir: /app
+    volumes:
+      - ./:/app:ro
+    command: ["node", "--test", "tests/*.test.js"]
+
+  phone:
+    image: nginx:1.27-alpine
+    profiles: ["phone"]
+    ports:
+      - "8443:443"
+    volumes:
+      - ./public:/usr/share/nginx/html:ro
+      - ./deploy/nginx-phone.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./.certs:/certs:ro

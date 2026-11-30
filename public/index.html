@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Apeksha · അപേക്ഷ</title>
+  <meta name="description" content="പ്രശ്നം പറയൂ, കത്ത് ഞങ്ങൾ എഴുതാം. Say a civic problem in Malayalam, Manglish or English and get a formal letter to the right office.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@400;500;600;700&family=Host+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-stage="start">
+  <header class="bar">
+    <a class="brand" href="./" aria-label="Apeksha, start again">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 0 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5Z"/><path d="M18.5 11a6.5 6.5 0 0 1-13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span class="brand-ml">അപേക്ഷ</span>
+      <span class="brand-en">Apeksha</span>
+    </a>
+    <div class="settings">
+      <button id="hear-lang" class="chip" type="button" aria-label="Language you will speak">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4 4 0 0 1 4 4v4a4 4 0 0 1-8 0V7a4 4 0 0 1 4-4Zm-7 8a7 7 0 0 0 14 0M12 18v3"/></svg>
+        <span id="hear-lang-name">മലയാളം</span>
+      </button>
+      <button id="voice" class="chip icon" type="button" aria-pressed="true" aria-label="Read questions aloud">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4Zm11.5-1.4a5 5 0 0 1 0 7.8M18 5.5a8.5 8.5 0 0 1 0 13"/><path class="off" d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4Zm12 .5 4 4m0-4-4 4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="work">
+      <p id="notice" class="notice" hidden></p>
+      <section id="start" class="screen">
+        <h1>പ്രശ്നം പറയൂ, കത്ത് ഞങ്ങൾ എഴുതാം</h1>
+        <p class="lede">Say a civic problem in Malayalam, Manglish or English. Apeksha asks for what's missing, then writes a formal letter to the right office, or tells you who to call when a call will fix it.</p>
+        <div class="panel examples-panel">
+          <h2 class="panel-title">ഇങ്ങനെ പറയാം <span>Try saying</span></h2>
+          <ul id="examples" class="examples">
+            <li><button type="button">തെരുവുവിളക്ക് കത്തുന്നില്ല</button></li>
+            <li><button type="button">A water pipe is leaking</button></li>
+            <li><button type="button">waste edukkunnilla, randu aazhchayayi</button></li>
+            <li><button type="button">റോഡ് മുഴുവൻ കുഴിയാണ്</button></li>
+            <li><button type="button">There are issues with stray dogs</button></li>
+            <li><button type="button">I found a purse near the bus stand</button></li>
+            <li><button type="button">എന്റെ ഫോൺ നഷ്ടപ്പെട്ടു</button></li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="quick" class="screen" hidden>
+        <div id="quick-help" class="help"></div>
+        <div class="actions">
+          <button id="quick-letter" class="button secondary" type="button">വിളിച്ചിട്ടും ശരിയായില്ല, കത്ത് എഴുതാം <span>Still not fixed? Write the letter</span></button>
+          <button id="quick-done" class="button text" type="button">ശരിയായി, നന്ദി <span>Sorted, start over</span></button>
+        </div>
+      </section>
+
+      <section id="chat" class="screen" hidden>
+        <h1 class="sr">Apeksha: answering questions</h1>
+        <p id="progress" class="progress" aria-live="polite"></p>
+        <ol id="log" class="log" aria-live="polite"></ol>
+      </section>
+
+      <section id="review" class="screen" hidden>
+        <h1>ഇത് ശരിയാണോ? <span>Is this right?</span></h1>
+        <dl id="rows" class="rows panel"></dl>
+        <div class="actions">
+          <button id="confirm" class="button primary" type="button">ശരിയാണ്, കത്ത് തയ്യാറാക്കൂ <span>Yes, write the letter</span></button>
+          <button id="change" class="button secondary" type="button">മാറ്റണം <span>Change something</span></button>
+        </div>
+      </section>
+
+      <section id="letter" class="screen" hidden>
+        <div class="letter-head">
+          <h1>കത്ത് തയ്യാർ <span>Your letter is ready</span></h1>
+          <div class="toggle" role="group" aria-label="Letter language">
+            <button type="button" data-lang="ml" aria-pressed="true">മലയാളം</button>
+            <button type="button" data-lang="en" aria-pressed="false">English</button>
+          </div>
+        </div>
+        <div class="desk">
+          <article id="paper" class="paper"></article>
+        </div>
+        <div class="actions row">
+          <button id="print" class="button primary" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>
+            പ്രിന്റ് <span>Print</span>
+          </button>
+          <a id="whatsapp" class="button secondary" target="_blank" rel="noopener" href="#">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20Z"/></svg>
+            വാട്സ്ആപ്പ് <span>WhatsApp</span>
+          </a>
+        </div>
+        <div class="actions row quiet">
+          <button id="edit" class="button text" type="button">വിവരങ്ങൾ മാറ്റുക <span>Edit details</span></button>
+          <button id="restart" class="button text" type="button">പുതിയ പരാതി <span>New complaint</span></button>
+        </div>
+      </section>
+
+      <footer id="dock" class="dock">
+        <div id="prompt" class="prompt" hidden>
+          <p class="prompt-ml" id="prompt-ml"></p>
+          <p class="prompt-en"></p>
+        </div>
+        <div id="choices" class="choices" hidden></div>
+        <div class="controls">
+          <button id="mic" class="mic" type="button" aria-label="Tap and speak">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 0 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5Z"/><path d="M18.5 11a6.5 6.5 0 0 1-13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <div class="status-wrap">
+            <p id="status" class="status">മൈക്കിൽ തൊട്ട് സംസാരിക്കൂ <span>Tap and speak</span></p>
+            <p id="live" class="live" aria-live="polite"></p>
+          </div>
+        </div>
+        <form id="typed" class="typed" autocomplete="off">
+          <label class="sr" for="answer">Type your answer</label>
+          <input id="answer" name="answer" type="text" aria-describedby="prompt-ml" placeholder="അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യൂ · or type" enterkeyhint="send">
+          <button type="submit" aria-label="Send">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </button>
+        </form>
+      </footer>
+    </div>
+
+    <aside id="sheet" class="sheet" aria-label="Your application">
+      <h2 class="panel-title">നിങ്ങളുടെ അപേക്ഷ <span>Your application</span></h2>
+      <p id="sheet-count" class="sheet-count"></p>
+      <dl id="sheet-rows" class="sheet-rows"></dl>
+      <aside id="letter-help" class="help note" hidden></aside>
+    </aside>
+  </main>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

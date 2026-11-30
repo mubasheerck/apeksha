@@ -1,0 +1,10 @@
+{
+  "name": "apeksha",
+  "private": true,
+  "type": "module",
+  "description": "Speak a civic problem in Malayalam, Manglish or English; get a formal letter to the right office.",
+  "scripts": {
+    "test": "node --test 'tests/*.test.js'",
+    "start": "docker compose up"
+  }
+}

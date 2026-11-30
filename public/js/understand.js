@@ -25,10 +25,24 @@ export const PROBLEMS = {
   dogs: [
     'തെരുവുനായ', 'തെരുവ് നായ', 'നായ', 'പട്ടി', 'ഡോഗ്', 'dog', 'dogs', 'stray', 'patti', 'naaya', 'naya',
   ],
+  lost: [
+    'നഷ്ടപ്പെട്ട', 'കാണാതായ', 'കാണാനില്ല', 'കളഞ്ഞുപോയ', 'കളഞ്ഞു പോയ', 'മിസ്സായി', 'മിസ്സ് ആയി', 'ലോസ്റ്റ്',
+    'lost', 'missed', 'missing', 'nashtapettu', 'kananilla', 'kanathayi', 'kalanju poyi', 'missayi',
+  ],
+  found: [
+    'കളഞ്ഞുകിട്ടി', 'കളഞ്ഞു കിട്ടി', 'കണ്ടുകിട്ടി', 'വീണുകിട്ടി', 'ഫൗണ്ട്', 'found', 'kalanju kitti', 'kitti',
+  ],
 };
 
+// Saying you lost something settles it, even when the sentence also names a
+// place: "I lost my purse near the street light" is about the purse.
+const LOST_FOR_SURE = [
+  'നഷ്ടപ്പെട്ടു', 'കാണാതായി', 'കളഞ്ഞുപോയി', 'കളഞ്ഞു പോയി', 'മിസ്സായി', 'ലോസ്റ്റ്',
+  'lost', 'missed', 'nashtapettu', 'kalanju poyi', 'missayi',
+];
+
 // Words that mark a broken or leaking pipe rather than no supply at all.
-const LEAK = ['പൊട്ടി', 'ലീക്ക്', 'ചോർ', 'പാഴാ', 'leak', 'burst', 'potti', 'broken pipe'];
+const LEAK = ['പൊട്ടി', 'ലീക്ക്', 'ചോർ', 'പാഴാ', 'leak', 'leaking', 'leakage', 'burst', 'bursting', 'potti', 'broken pipe'];
 
 const normalise = (text) => ` ${String(text || '').toLowerCase().replace(/[.,!?।]/g, ' ').replace(/\s+/g, ' ').trim()} `;
 
@@ -42,6 +56,7 @@ const has = (text, word) => {
 /** Which kind of complaint this is, or null when nothing matched clearly. */
 export function detectProblem(text) {
   const t = normalise(text);
+  if (LOST_FOR_SURE.some((w) => has(t, w))) return 'lost';
   let best = null;
   let bestScore = 0;
   for (const [kind, words] of Object.entries(PROBLEMS)) {
@@ -71,10 +86,11 @@ const LATIN_NUMBERS = {
   sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20,
 };
 const ML_DIGITS = '൦൧൨൩൪൫൬൭൮൯';
+const westernDigits = (text) => String(text || '').replace(/[൦-൯]/g, (d) => ML_DIGITS.indexOf(d));
 
 /** The first number in the text, whether said as digits, Malayalam or Manglish. */
 export function numberFrom(text) {
-  const t = String(text || '').replace(/[൦-൯]/g, (d) => ML_DIGITS.indexOf(d));
+  const t = westernDigits(text);
   const digits = t.match(/\d+/);
   if (digits) return Number(digits[0]);
   for (const word of t.toLowerCase().split(/[\s,.-]+/)) {
@@ -97,17 +113,25 @@ export function wardFrom(text) {
 }
 
 const BODY_WORDS = [
-  ['corporation', /(\S+)\s+(കോർപ്പറേഷൻ|കോർപറേഷൻ|corporation)/i],
-  ['municipality', /(\S+)\s+(മുനിസിപ്പാലിറ്റി|നഗരസഭ|municipality)/i],
-  ['panchayat', /(\S+)\s+(ഗ്രാമപഞ്ചായത്ത്|പഞ്ചായത്ത്|പഞ്ചായത്തിൽ|പഞ്ചായത്തിലെ|panchayat|panchayath)/i],
+  ['corporation', 'കോർപ്പറേഷൻ|കോർപറേഷൻ|corporation'],
+  ['municipality', 'മുനിസിപ്പാലിറ്റി|നഗരസഭ|municipality'],
+  ['panchayat', 'ഗ്രാമപഞ്ചായത്ത്|പഞ്ചായത്ത്|പഞ്ചായത്തിൽ|പഞ്ചായത്തിലെ|panchayat|panchayath'],
 ];
+// "എന്റെ പഞ്ചായത്ത് കാക്കനാട്" puts a pronoun, not the name, before the word.
+const NOT_A_NAME = ['എന്റെ', 'ഞങ്ങളുടെ', 'നമ്മുടെ', 'ente', 'njangalude', 'my', 'our', 'the'];
 
 /** "കാക്കനാട് പഞ്ചായത്ത്" gives {name: "കാക്കനാട്", kind: "panchayat"}. */
 export function localBodyFrom(text) {
-  const t = String(text || '');
-  for (const [kind, pattern] of BODY_WORDS) {
-    const m = t.match(pattern);
-    if (m) return { name: tidyName(m[1]), kind };
+  // "Grama Panchayat" and "Municipal Corporation" are two words; the name is
+  // the word before them, not "Grama".
+  const t = String(text || '')
+    .replace(/\s+(ഗ്രാമ|grama|gram)\s+(?=(പഞ്ചായ|panchay))/gi, ' ')
+    .replace(/\s+(municipal|മുനിസിപ്പൽ)\s+(?=(corporation|കോർപ))/gi, ' ');
+  for (const [kind, words] of BODY_WORDS) {
+    const before = t.match(new RegExp(`(\\S+)\\s+(${words})`, 'i'));
+    if (before && !NOT_A_NAME.includes(before[1].toLowerCase())) return { name: tidyName(before[1]), kind };
+    const after = t.match(new RegExp(`(${words})\\s+(\\S+)`, 'i'));
+    if (after && tidyName(after[2])) return { name: tidyName(after[2]), kind };
   }
   return null;
 }
@@ -120,35 +144,81 @@ export function localBodyAnswer(text) {
   return name ? { name, kind: 'panchayat' } : null;
 }
 
-/** How long the problem has gone on: "രണ്ടാഴ്ചയായി", "3 days", "oru maasam". */
+const UNITS = [
+  ['year', ['വർഷ', 'year', 'varsham', 'varshamayi']],
+  ['month', ['മാസ', 'month', 'maasam', 'masam']],
+  // "രണ്ടാഴ്ച" writes the ആ of ആഴ്ച as a vowel sign on the number.
+  ['week', ['ആഴ്ച', 'ാഴ്ച', 'week', 'aazhcha', 'azhcha']],
+  ['day', ['ദിവസ', 'നാളായി', 'day', 'divasam', 'dhivasam', 'naalayi', 'nalayi']],
+];
+const SEVERAL = ['കുറേ', 'കുറെ', 'കുറച്ച്', 'ഒരുപാട്', 'kure', 'kore', 'kurachu', 'orupaadu', 'orupad', 'many', 'several', 'few', 'some'];
+const YESTERDAY = ['ഇന്നലെ', 'yesterday', 'innale'];
+const TODAY = ['ഇന്ന്', 'today', 'innu'];
+
+/**
+ * How long the problem has gone on: "രണ്ടാഴ്ചയായി", "3 days", "oru maasam".
+ * n is null for "several" ("കുറേ ദിവസമായി"), and 0 for today.
+ */
 export function durationFrom(text) {
   const t = String(text || '').toLowerCase();
-  const units = [
-    ['month', ['മാസ', 'month', 'maasam', 'masam']],
-    ['week', ['ആഴ്ച', 'week', 'aazhcha', 'azhcha']],
-    ['day', ['ദിവസ', 'day', 'divasam', 'dhivasam']],
-  ];
-  for (const [unit, words] of units) {
-    const word = words.find((w) => t.includes(w));
+  const words = normalise(text);
+  let unitOnly = null;
+  for (const [unit, unitWords] of UNITS) {
+    const word = unitWords.find((w) => t.includes(w));
     if (!word) continue;
-    // "രണ്ടാഴ്ച" glues the number to the unit, so look at the text up to and
-    // including the unit word.
-    const upTo = t.slice(0, t.indexOf(word) + word.length);
-    const n = numberFrom(upTo.split(/\s+/).slice(-3).join(' ')) || 1;
-    return { n, unit };
+    // "രണ്ടാഴ്ച" glues the number to the unit, so look at the few words up to
+    // and including the unit word.
+    const near = t.slice(0, t.indexOf(word) + word.length).split(/\s+/).slice(-3);
+    // Checked first: "ഒരുപാട്" (a lot) starts like "ഒരു" (one).
+    if (SEVERAL.some((w) => has(normalise(near.join(' ')), w))) return { n: null, unit };
+    // The number closest to the unit: in "വാർഡ് 12-ൽ ... രണ്ടാഴ്ച" the 12 is the ward.
+    const n = near.reverse().map(numberFrom).find(Boolean);
+    if (n) return { n, unit };
+    unitOnly = unitOnly || unit;
   }
-  return null;
+  // "today" contains "day", so these come before a bare unit means "one".
+  if (YESTERDAY.some((w) => has(words, w))) return { n: 1, unit: 'day' };
+  if (TODAY.some((w) => has(words, w))) return { n: 0, unit: 'day' };
+  return unitOnly ? { n: 1, unit: unitOnly } : null;
 }
 
-/** A ten-digit Indian mobile number, or null. */
+const DIGIT_WORDS = {
+  zero: 0, oh: 0, poojyam: 0, pujyam: 0, one: 1, onnu: 1, two: 2, randu: 2, three: 3, moonu: 3, munnu: 3,
+  four: 4, naalu: 4, nalu: 4, five: 5, anju: 5, six: 6, aaru: 6, seven: 7, ezhu: 7, eight: 8, ettu: 8,
+  nine: 9, onpathu: 9, ombathu: 9,
+};
+const ML_DIGIT_WORDS = [
+  ['പൂജ്യ', 0], ['ഒന്ന', 1], ['രണ്ട', 2], ['മൂന്ന', 3], ['നാല', 4], ['അഞ്ച', 5],
+  ['ആറ', 6], ['ഏഴ', 7], ['എട്ട', 8], ['ഒമ്പത', 9], ['ഒൻപത', 9],
+];
+const REPEAT = { double: 2, ഡബിൾ: 2, triple: 3, ട്രിപ്പിൾ: 3 };
+
+/** A ten-digit Indian mobile number, said as digits or digit by digit in words, or null. */
 export function phoneFrom(text) {
-  const digits = String(text || '').replace(/[൦-൯]/g, (d) => ML_DIGITS.indexOf(d)).replace(/\D/g, '');
-  const local = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
+  let digits = '';
+  let repeat = 1;
+  for (const word of westernDigits(text).toLowerCase().split(/[\s,.-]+/)) {
+    let d = null;
+    if (/\d/.test(word)) d = word.replace(/\D/g, '');
+    else if (word in DIGIT_WORDS) d = String(DIGIT_WORDS[word]);
+    else if (word in REPEAT) {
+      repeat = REPEAT[word];
+      continue;
+    } else {
+      const hit = ML_DIGIT_WORDS.find(([stem]) => word.startsWith(stem));
+      if (hit) d = String(hit[1]);
+    }
+    if (d === null) continue;
+    digits += d.length === 1 ? d.repeat(repeat) : d;
+    repeat = 1;
+  }
+  const local = digits.length === 12 && digits.startsWith('91') ? digits.slice(2)
+    : digits.length === 11 && digits.startsWith('0') ? digits.slice(1) : digits;
   return /^[6-9]\d{9}$/.test(local) ? local : null;
 }
 
 const YES = ['ശരി', 'ശരിയാണ്', 'അതെ', 'ഉവ്വ്', 'ഓക്കെ', 'ഓക്കേ', 'കറക്റ്റ്', 'yes', 'ok', 'okay', 'shari', 'sheri', 'seri', 'athe', 'correct', 'confirm'];
-const NO = ['വേണ്ട', 'ഇല്ല', 'അല്ല', 'തെറ്റ്', 'മാറ്റണം', 'no', 'cancel', 'venda', 'illa', 'alla', 'wrong', 'skip'];
+const NO = ['വേണ്ട', 'ഇല്ല', 'അല്ല', 'തെറ്റ്', 'മാറ്റണം', 'no', 'cancel', 'venda', 'illa', 'alla', 'wrong', 'skip', 'change', 'mattanam'];
 
 const wholeWords = (text) => normalise(text).trim().split(' ');
 
@@ -164,10 +234,17 @@ export function yesNo(text) {
 export function tidyName(text) {
   return String(text || '')
     .replace(/^(എന്റെ പേര്|എന്റെ പേര്|പേര്|my name is|name is|i am|ente peru|ente per)\s*/i, '')
-    .replace(/\s*(ആണ്|ആകുന്നു|aanu|anu)\s*$/i, '')
+    // "രാജു ആണ്" / "Raju aanu": the "is" at the end, never the name "Anu" itself.
+    .replace(/\s+(ആണ്|ആകുന്നു|aanu|anu)\s*$/i, '')
     .replace(/[.,!?]+$/, '')
     .trim()
     .replace(/\b([a-z])/g, (c) => c.toUpperCase());
+}
+
+/** An address as said, without "എന്റെ വിലാസം" or "my address is" in front. */
+export function addressFrom(text) {
+  return tidyName(String(text || '')
+    .replace(/^(എന്റെ വിലാസം|വിലാസം|എന്റെ അഡ്രസ്|അഡ്രസ്|my address is|address is|address|ente address|ente vilasam)\s*[:,-]?\s*/i, ''));
 }
 
 /** Everything the first sentence already tells us, so we don't ask it again. */

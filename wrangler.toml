@@ -1,0 +1,5 @@
+# Cloudflare Pages: the site is the static files in public/, with no build step.
+# Deploy with: npx wrangler pages deploy
+name = "apeksha"
+pages_build_output_dir = "./public"
+compatibility_date = "2026-11-30"
