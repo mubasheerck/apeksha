@@ -31,8 +31,8 @@ const el = {
   form: $('#typed'),
   input: $('#answer'),
   notice: $('#notice'),
-  hearLang: $('#hear-lang'),
-  hearLangName: $('#hear-lang-name'),
+  micWrap: $('#mic-wrap'),
+  speakLang: $('.speak-lang'),
   voice: $('#voice'),
   whatsapp: $('#whatsapp'),
 };
@@ -49,9 +49,9 @@ const state = {
 };
 
 const STATUS = {
-  idle: ['മൈക്കിൽ തൊട്ട് സംസാരിക്കൂ', 'Tap and speak'],
-  listening: ['കേൾക്കുന്നു… സാവധാനം പറയാം', 'Listening, take your time. Tap when done'],
-  speaking: ['ചോദിക്കുന്നു…', 'Speaking… tap to answer now'],
+  idle: ['മൈക്കിൽ തൊട്ട് സംസാരിക്കൂ', 'Tap the mic'],
+  listening: ['കേൾക്കുന്നു… സാവധാനം പറയാം', 'Take your time'],
+  speaking: ['ചോദിക്കുന്നു…', 'Tap to answer now'],
 };
 
 // ---------------------------------------------------------------- speech
@@ -83,14 +83,16 @@ const listener = createListener({
 
 if (listener) listener.setLang(state.hearLang);
 else {
-  el.mic.hidden = true;
+  // No listening here: the round button only sends what is typed.
+  document.body.classList.add('no-voice');
   el.status.hidden = true;
+  el.speakLang.hidden = true;
   notice('ഈ ബ്രൗസറിൽ ശബ്ദം കേൾക്കാൻ കഴിയില്ല. Chrome ഉപയോഗിക്കൂ, അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യൂ. · This browser can’t listen: use Chrome, or type.');
 }
 
 function setStatus(s) {
-  el.mic.classList.toggle('listening', s === 'listening');
-  el.mic.classList.toggle('speaking', s === 'speaking');
+  el.micWrap.classList.toggle('listening', s === 'listening');
+  el.micWrap.classList.toggle('speaking', s === 'speaking');
   const [ml, en] = STATUS[s] || STATUS.idle;
   el.status.innerHTML = '';
   el.status.append(ml, ' ', Object.assign(document.createElement('span'), { textContent: en }));
@@ -115,8 +117,9 @@ function maybeListen() {
   if (state.stage === 'ask' || state.stage === 'review') listener.start();
 }
 
+// The round button speaks, or sends when something is typed (as in WhatsApp).
 el.mic.addEventListener('click', () => {
-  if (!listener) return;
+  if (el.input.value.trim() || !listener) return el.form.requestSubmit();
   if (listener.listening) return listener.stop();
   speaker.stop();
   state.autoListen = true;
@@ -442,8 +445,17 @@ el.form.addEventListener('submit', (event) => {
   event.preventDefault();
   const text = el.input.value;
   el.input.value = '';
+  showTyping();
   handle(text);
 });
+
+/** Swap the mic for a send arrow while there is typed text. */
+function showTyping() {
+  const typing = Boolean(el.input.value.trim()) || !listener;
+  el.micWrap.classList.toggle('typing', typing);
+  el.mic.setAttribute('aria-label', typing ? 'Send' : 'Tap and speak');
+}
+el.input.addEventListener('input', showTyping);
 
 // Typing means not speaking: stop listening so the two don't race.
 el.input.addEventListener('focus', () => {
@@ -479,10 +491,14 @@ document.querySelector('.toggle').addEventListener('click', (event) => {
 });
 
 function renderHearLang() {
-  el.hearLangName.textContent = state.hearLang === 'en-IN' ? 'English / Manglish' : 'മലയാളം';
+  for (const button of el.speakLang.querySelectorAll('button[data-hear]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.hear === state.hearLang));
+  }
 }
-el.hearLang.addEventListener('click', () => {
-  state.hearLang = state.hearLang === 'ml-IN' ? 'en-IN' : 'ml-IN';
+el.speakLang.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-hear]');
+  if (!button || button.dataset.hear === state.hearLang) return;
+  state.hearLang = button.dataset.hear;
   localStorage.setItem('apeksha.hear', state.hearLang);
   if (listener) {
     listener.cancel();
@@ -515,4 +531,5 @@ setTimeout(() => {
 
 renderHearLang();
 renderSheet();
+showTyping();
 setStatus('idle');

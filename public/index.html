@@ -19,15 +19,9 @@
       <span class="brand-ml">അപേക്ഷ</span>
       <span class="brand-en">Apeksha</span>
     </a>
-    <div class="settings">
-      <button id="hear-lang" class="chip" type="button" aria-label="Language you will speak">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4 4 0 0 1 4 4v4a4 4 0 0 1-8 0V7a4 4 0 0 1 4-4Zm-7 8a7 7 0 0 0 14 0M12 18v3"/></svg>
-        <span id="hear-lang-name">മലയാളം</span>
-      </button>
-      <button id="voice" class="chip icon" type="button" aria-pressed="true" aria-label="Read questions aloud">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4Zm11.5-1.4a5 5 0 0 1 0 7.8M18 5.5a8.5 8.5 0 0 1 0 13"/><path class="off" d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4Zm12 .5 4 4m0-4-4 4"/></svg>
-      </button>
-    </div>
+    <button id="voice" class="chip icon" type="button" aria-pressed="true" aria-label="Read questions aloud" title="Read questions aloud">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4Zm11.5-1.4a5 5 0 0 1 0 7.8M18 5.5a8.5 8.5 0 0 1 0 13"/><path class="off" d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4Zm12 .5 4 4m0-4-4 4"/></svg>
+    </button>
   </header>
 
   <main class="layout">
@@ -106,22 +100,27 @@
           <p class="prompt-en"></p>
         </div>
         <div id="choices" class="choices" hidden></div>
-        <div class="controls">
-          <button id="mic" class="mic" type="button" aria-label="Tap and speak">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 0 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5Z"/><path d="M18.5 11a6.5 6.5 0 0 1-13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          </button>
-          <div class="status-wrap">
-            <p id="status" class="status">മൈക്കിൽ തൊട്ട് സംസാരിക്കൂ <span>Tap and speak</span></p>
-            <p id="live" class="live" aria-live="polite"></p>
-          </div>
-        </div>
-        <form id="typed" class="typed" autocomplete="off">
+        <p id="status" class="status">മൈക്കിൽ തൊട്ട് സംസാരിക്കൂ <span>Tap the mic and speak</span></p>
+        <p id="live" class="live" aria-live="polite"></p>
+        <form id="typed" class="composer" autocomplete="off">
           <label class="sr" for="answer">Type your answer</label>
-          <input id="answer" name="answer" type="text" aria-describedby="prompt-ml" placeholder="അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യൂ · or type" enterkeyhint="send">
-          <button type="submit" aria-label="Send">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
-          </button>
+          <input id="answer" name="answer" type="text" aria-describedby="prompt-ml" placeholder="ഇവിടെ ടൈപ്പ് ചെയ്യാം · or type here" enterkeyhint="send">
+          <div class="mic-wrap" id="mic-wrap">
+            <span class="aura" aria-hidden="true"></span>
+            <span class="aura outer" aria-hidden="true"></span>
+            <button id="mic" class="mic" type="button" aria-label="Tap and speak">
+              <svg class="icon-mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 0 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5Z"/><path d="M18.5 11a6.5 6.5 0 0 1-13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <svg class="icon-send" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
         </form>
+        <div class="speak-lang" role="group" aria-labelledby="speak-lang-label">
+          <span id="speak-lang-label">ഭാഷ · I speak</span>
+          <span class="segments">
+          <button type="button" data-hear="ml-IN" aria-pressed="true">മലയാളം</button>
+          <button type="button" data-hear="en-IN" aria-pressed="false">English / Manglish</button>
+          </span>
+        </div>
       </footer>
     </div>
 
